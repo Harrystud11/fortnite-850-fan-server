@@ -1,0 +1,51 @@
+name: Build Windows launcher
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install launcher packages
+        run: npm ci
+
+      - name: Run launcher tests
+        run: npm test
+
+      - name: Run server tests
+        run: npm test
+        working-directory: server850
+
+      - name: Build the Windows exe
+        run: npm run dist:win
+
+      - name: Upload the exe as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fortnite850Launcher-windows
+          path: dist/Fortnite850Launcher.exe
+          if-no-files-found: error
+
+      - name: Attach the exe to the v0.1.0 release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          name: Fortnite 8.50 Fan Launcher v0.1.0
+          files: dist/Fortnite850Launcher.exe
+          fail_on_unmatched_files: true
