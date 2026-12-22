@@ -7,8 +7,12 @@ const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
 const { loadConfig, saveConfig, normalizeServerUrl, publicConfig } = require('./config');
 const { ApiClient, ApiError } = require('./api');
 const { findGameExe } = require('./game');
+const { ServerManager, serverEntryPath } = require('./server');
 
 let mainWindow = null;
+let serverManager = null;
+let serverState = { state: 'starting', message: 'Server starting...', serverUrl: '' };
+let serverAttempt = 0;
 
 function configPath() {
   return path.join(app.getPath('userData'), 'config.json');
@@ -19,6 +23,46 @@ function describeError(err, serverUrl) {
     return `The server is offline. Could not reach ${serverUrl}.`;
   }
   return (err && err.message) || 'Something went wrong.';
+}
+
+function setServerState(next) {
+  serverState = next;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('server:state', serverState);
+  }
+}
+
+// Uses the server at the configured address when it answers. Otherwise starts
+// the bundled lobby server, but only for a local http address.
+async function startLobbyServer() {
+  const attempt = ++serverAttempt;
+  const current = loadConfig(configPath());
+  const serverUrl = current.serverUrl;
+  setServerState({ state: 'starting', message: 'Server starting...', serverUrl });
+
+  const entryPath = serverEntryPath({
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath,
+    serverPath: current.serverPath,
+  });
+  const dataDir = path.join(app.getPath('userData'), 'server-data');
+  let result;
+  try {
+    result = await serverManager.start({ serverUrl, entryPath, dataDir });
+  } catch (err) {
+    result = { ok: false, message: `Could not start the lobby server: ${(err && err.message) || 'unknown error'}` };
+  }
+
+  // A newer start (for example after a settings change) takes over.
+  if (attempt !== serverAttempt) return serverState;
+
+  if (result.ok) {
+    setServerState({ state: 'ready', message: '', serverUrl });
+  } else {
+    setServerState({ state: 'error', message: result.message, serverUrl });
+  }
+  return serverState;
 }
 
 function createWindow() {
@@ -53,13 +97,22 @@ function registerHandlers() {
     }
     const current = loadConfig(configPath());
     const serverChanged = serverUrl !== current.serverUrl;
+    const serverPath = settings.serverPath === undefined
+      ? (current.serverPath || '')
+      : String(settings.serverPath).trim();
+    const serverPathChanged = serverPath !== (current.serverPath || '');
     const saved = saveConfig(configPath(), {
       serverUrl,
       gamePath: String(settings.gamePath ?? '').trim(),
+      serverPath,
       // A token from one server is not valid on another server.
       username: serverChanged ? '' : current.username,
       token: serverChanged ? '' : current.token,
     });
+    if (serverChanged || serverPathChanged) {
+      // Re-check the new address in the background. The window follows server:state.
+      startLobbyServer();
+    }
     return { ok: true, config: publicConfig(saved) };
   });
 
@@ -155,6 +208,10 @@ function registerHandlers() {
     }
   });
 
+  ipcMain.handle('server:get', () => serverState);
+
+  ipcMain.handle('server:retry', () => startLobbyServer());
+
   ipcMain.handle('status:get', async () => {
     const current = loadConfig(configPath());
     try {
@@ -211,12 +268,30 @@ function registerHandlers() {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  serverManager = new ServerManager({
+    onExit: () => {
+      setServerState({
+        state: 'error',
+        message: 'The lobby server stopped. Press Retry to start it again.',
+        serverUrl: serverState.serverUrl,
+      });
+    },
+  });
   registerHandlers();
   createWindow();
+  startLobbyServer();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on('before-quit', (event) => {
+  // Stop the lobby server this launcher started before the app closes.
+  if (!serverManager || !serverManager.child) return;
+  event.preventDefault();
+  const manager = serverManager;
+  manager.stop().finally(() => app.quit());
 });
 
 app.on('window-all-closed', () => {

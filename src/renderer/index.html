@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="server-banner" class="server-banner" role="status" hidden>
+    <span id="server-spinner" class="spinner" aria-hidden="true" hidden></span>
+    <span id="server-text"></span>
+    <button id="server-retry" class="btn btn-small" type="button" hidden>Retry</button>
+  </div>
+
   <div id="offline-banner" class="offline-banner" role="alert" hidden>
     <span id="offline-text"></span>
     <button id="offline-retry" class="btn btn-small" type="button">Retry</button>
@@ -108,6 +114,10 @@
           <label for="setting-server">Server address</label>
           <input id="setting-server" name="serverUrl" placeholder="http://localhost:8500" spellcheck="false">
           <p class="muted small">The address of your fan server. Changing it signs you out.</p>
+
+          <label for="setting-server-path">Lobby server folder (development only)</label>
+          <input id="setting-server-path" name="serverPath" placeholder="server850" spellcheck="false">
+          <p class="muted small">The launcher starts the lobby server itself when the server address is local. Leave this empty to use the server850 folder next to the app. A packaged .exe uses its built-in copy.</p>
 
           <label for="setting-game">Fortnite 8.50 game folder</label>
           <div class="row">

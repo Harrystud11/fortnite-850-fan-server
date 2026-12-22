@@ -9,6 +9,7 @@ const state = {
   pollTimer: null,
   retryAction: null,
   screen: 'auth',
+  serverState: null,
 };
 
 function showScreen(name) {
@@ -48,6 +49,36 @@ function showOffline(message, retryAction) {
 function hideOffline() {
   $('offline-banner').hidden = true;
   state.retryAction = null;
+}
+
+// Shows the lobby server state from the main process: starting, ready or error.
+function renderServerState(info) {
+  if (!info) return;
+  const previous = state.serverState ? state.serverState.state : null;
+  state.serverState = info;
+  const banner = $('server-banner');
+
+  if (info.state === 'starting') {
+    banner.hidden = false;
+    $('server-spinner').hidden = false;
+    $('server-text').textContent = info.message || 'Server starting...';
+    $('server-retry').hidden = true;
+    return;
+  }
+
+  if (info.state === 'error') {
+    banner.hidden = false;
+    $('server-spinner').hidden = true;
+    $('server-text').textContent = info.message || 'The server did not start.';
+    $('server-retry').hidden = false;
+    return;
+  }
+
+  banner.hidden = true;
+  if (previous !== 'ready') {
+    hideOffline();
+    if (state.screen === 'home') refreshStatus();
+  }
 }
 
 function setAuthMode(mode) {
@@ -123,6 +154,11 @@ function renderStatus(status) {
 
 async function refreshStatus() {
   if (!state.config || !state.config.signedIn) return;
+  // The main process sends server:state when the server is ready.
+  if (state.serverState && state.serverState.state === 'starting') {
+    $('status-line').textContent = 'Server starting...';
+    return;
+  }
   const result = await window.launcher.getStatus();
   if (state.screen !== 'home') return;
   if (result.ok) {
@@ -173,15 +209,18 @@ async function submitAuth() {
 
 function openSettings() {
   $('setting-server').value = (state.config && state.config.serverUrl) || '';
+  $('setting-server-path').value = (state.config && state.config.serverPath) || '';
   $('setting-game').value = (state.config && state.config.gamePath) || '';
   setSettingsMessage('');
   showScreen('settings');
 }
 
 async function init() {
+  window.launcher.onServerState(renderServerState);
   const config = await window.launcher.getConfig();
   state.config = config;
   $('config-location').textContent = config.configPath || 'saved in your user data folder';
+  renderServerState(await window.launcher.getServerState());
 
   if (config.signedIn) {
     const check = await window.launcher.verifySession();
@@ -236,10 +275,11 @@ $('settings-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const serverUrl = $('setting-server').value.trim();
   const gamePath = $('setting-game').value.trim();
+  const serverPath = $('setting-server-path').value.trim();
   const wasSignedIn = Boolean(state.config && state.config.signedIn);
   const previousServer = state.config ? state.config.serverUrl : '';
 
-  const result = await window.launcher.saveSettings({ serverUrl, gamePath });
+  const result = await window.launcher.saveSettings({ serverUrl, gamePath, serverPath });
   if (!result.ok) {
     setSettingsMessage(result.message, 'error');
     return;
@@ -269,6 +309,15 @@ $('settings-back').addEventListener('click', () => {
 
 $('nav-settings').addEventListener('click', openSettings);
 $('nav-home').addEventListener('click', showHome);
+
+$('server-retry').addEventListener('click', async () => {
+  $('server-retry').disabled = true;
+  try {
+    await window.launcher.retryServer();
+  } finally {
+    $('server-retry').disabled = false;
+  }
+});
 
 $('offline-retry').addEventListener('click', async () => {
   const retry = state.retryAction;

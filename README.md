@@ -11,33 +11,28 @@ This repo holds two pieces that work together for a fan-made Fortnite build 8.50
 
 ## Run on Windows
 
-You need Windows 10 or 11, Node.js 18 or newer, your own Fortnite 8.50 game folder, and the server and launcher in the same folder (this repo).
+You need Windows 10 or 11, your own Fortnite 8.50 game folder, and the launcher. You do not need Node.js or any terminal when you use the .exe.
 
-1. **Start the server first.** Open a terminal in this folder:
+1. **Download the launcher.** Get `Fortnite850Launcher.exe` from the [v0.1.0 release](https://github.com/Harrystud11/fortnite-850-fan-server/releases/tag/v0.1.0) (or from the run artifacts of the **Build Windows launcher** workflow). Double-click the file.
+2. **Wait for the server.** The launcher starts its own lobby server on <http://localhost:8500> when nothing answers there. The top bar shows **Server starting...** until the server is ready. If the server is already running, the launcher uses it and starts no second copy.
+3. **Sign in and play.** Open **Settings** and choose the folder that contains `FortniteGame`. Then create an account or sign in and press **Play**.
 
-   ```bat
-   cd server850
-   npm start
-   ```
+When you close the launcher, it stops the server it started. Do not start a server by hand first unless you want to run it yourself; in that case the launcher uses the server that is already running.
 
-   The server listens on <http://localhost:8500>. Leave this terminal open. You can open <http://localhost:8500/> in a browser to see the status page.
+Server data from the .exe goes to `%APPDATA%\fortnite-850-fan-launcher\server-data\db.json`. The launcher keeps its settings and session token in `%APPDATA%\fortnite-850-fan-launcher\config.json`.
 
-2. **Start the launcher.** Open a second terminal in this folder:
+### Run from the repo (development)
 
-   ```bat
-   npm install
-   npm start
-   ```
+You need Node.js 18 or newer.
 
-   Leave the server address as the default (`http://localhost:8500`).
-
-3. **Sign in and play.** In the launcher, open **Settings** and choose the folder that contains `FortniteGame`. Then create an account or sign in and press **Play**.
-
-The server keeps its data in `server850/data/db.json`. It creates that folder on first start. The launcher keeps its settings and session token in `%APPDATA%\fortnite-850-fan-launcher\config.json`.
+1. `npm install` in this folder.
+2. `npm start`. The launcher starts `server850/` itself with its own Node.js. To use a different server folder in development, set **Lobby server folder** in Settings; leave it empty to use `server850` next to the app.
+3. Server data in development is in `%APPDATA%\fortnite-850-fan-launcher\server-data\db.json`. To run the server by hand instead, use `cd server850` and `npm start`; its data is then in `server850/data/db.json`.
 
 ## Launcher
 
-- **Settings**: server address (default `http://localhost:8500`) and game folder, with a folder picker. Changing the server address signs you out.
+- **Settings**: server address (default `http://localhost:8500`), development-only lobby server folder, and game folder, with a folder picker. Changing the server address signs you out.
+- **Lobby server**: on start the launcher checks the server address. If a server answers, it uses that one. If the address is local and nothing answers, it starts the bundled server with the port from the address and a data folder in the launcher's user data folder. It stops that server when the launcher closes. Errors show a message and a Retry button.
 - **Sign in / Create account**: create account has optional display name and region (NA or EU) fields. The session token is kept between launches.
 - **Sign out**: tells the server (`DELETE /api/sessions`), then clears the local token even if the server is offline.
 - **Home**: build, online players, open lobbies, running matches and queue sizes, refreshed every 5 seconds.
@@ -62,15 +57,11 @@ The launcher calls the server over plain HTTP from the Electron main process (th
 
 The launcher never fetches `GET /`, which is the HTML status page only. Errors come back as `{ "error": { "code", "message" } }` and the app shows `error.message`. `UNAUTHORIZED` clears the saved session and asks the user to sign in again.
 
-### Package the launcher as a Windows .exe (optional)
+### Build the Windows .exe
 
-The easiest way is Electron Packager. Run this on Windows from this folder:
+The launcher uses electron-builder with the **portable** target. The result is one file, `dist\Fortnite850Launcher.exe`, that needs no install. `server850/` (source, `package.json`, `README.md`; no data or tests) is packed as an extra resource inside the exe.
 
-```bat
-npx @electron/packager . Fortnite850Launcher --platform=win32 --arch=x64 --out=dist --overwrite --ignore="^/dist" --ignore="^/test" --ignore="^/server850"
-```
-
-The result is `dist\Fortnite850Launcher-win32-x64\Fortnite850Launcher.exe`. Copy the whole folder, not only the `.exe`. For a single installer file, use a tool such as Electron Forge or electron-builder with an NSIS target.
+Run `npm run dist:win` on Windows. On GitHub, the workflow `.github/workflows/build-windows.yml` runs on `windows-latest` on every push to `main` and on manual runs. It runs `npm ci`, runs both test suites, builds the exe, uploads it as the artifact `Fortnite850Launcher-windows`, and attaches it to the release tagged `v0.1.0`.
 
 ## Tests
 

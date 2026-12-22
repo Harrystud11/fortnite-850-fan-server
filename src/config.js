@@ -25,12 +25,16 @@ function normalizeServerUrl(value) {
 
 function normalizeConfig(raw) {
   const input = raw && typeof raw === 'object' ? raw : {};
-  return {
+  const clean = {
     serverUrl: normalizeServerUrl(input.serverUrl) || DEFAULTS.serverUrl,
     gamePath: typeof input.gamePath === 'string' ? input.gamePath.trim() : '',
     username: typeof input.username === 'string' ? input.username.trim() : '',
     token: typeof input.token === 'string' ? input.token : '',
   };
+  // Dev mode only: the server850 folder to start. Empty means server850 next to the app.
+  const serverPath = typeof input.serverPath === 'string' ? input.serverPath.trim() : '';
+  if (serverPath) clean.serverPath = serverPath;
+  return clean;
 }
 
 // A missing or damaged file gives the default settings instead of an error.
@@ -52,12 +56,14 @@ function saveConfig(filePath, config) {
 
 // The renderer gets the session state but never the token itself.
 function publicConfig(config) {
-  return {
+  const view = {
     serverUrl: config.serverUrl,
     gamePath: config.gamePath,
     username: config.username,
     signedIn: Boolean(config.token),
   };
+  if (config.serverPath) view.serverPath = config.serverPath;
+  return view;
 }
 
 module.exports = {

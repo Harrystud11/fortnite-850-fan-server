@@ -1,0 +1,33 @@
+name: Regenerate lockfile
+
+on:
+  push:
+    paths:
+      - package.json
+
+permissions:
+  contents: write
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh package-lock.json
+        run: npm install --package-lock-only --ignore-scripts
+
+      - name: Commit the lockfile and remove this helper workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/regen-lock.yml
+          git add package-lock.json
+          git commit -m "Update package-lock.json for electron-builder"
+          git push

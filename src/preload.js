@@ -12,4 +12,9 @@ contextBridge.exposeInMainWorld('launcher', {
   verifySession: () => ipcRenderer.invoke('auth:verify'),
   getStatus: () => ipcRenderer.invoke('status:get'),
   play: () => ipcRenderer.invoke('game:play'),
+  getServerState: () => ipcRenderer.invoke('server:get'),
+  retryServer: () => ipcRenderer.invoke('server:retry'),
+  onServerState: (callback) => {
+    ipcRenderer.on('server:state', (_event, info) => callback(info));
+  },
 });
