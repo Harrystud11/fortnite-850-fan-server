@@ -1,0 +1,15 @@
+{
+  "name": "fortnite-lobby-server-850",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fan-made lobby and matchmaking server for Fortnite build 8.50. No Epic Games code or assets.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

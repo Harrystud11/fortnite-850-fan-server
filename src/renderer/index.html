@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fortnite 8.50 Fan Launcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="offline-banner" class="offline-banner" role="alert" hidden>
+    <span id="offline-text"></span>
+    <button id="offline-retry" class="btn btn-small" type="button">Retry</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <h1>Fortnite 8.50 <span>Fan Launcher</span></h1>
+        <p class="notice">Fan project. Not Epic Games. This launcher ships no Epic files.</p>
+      </div>
+      <nav class="topbar-actions">
+        <button id="nav-home" class="btn btn-ghost" type="button" hidden>Home</button>
+        <button id="nav-settings" class="btn btn-ghost" type="button">Settings</button>
+      </nav>
+    </header>
+
+    <section id="screen-auth" class="screen" hidden>
+      <div class="card auth-card">
+        <h2 id="auth-title">Sign in</h2>
+        <p id="auth-hint" class="muted">Use your account on this server.</p>
+        <form id="auth-form">
+          <label for="auth-username">Username</label>
+          <input id="auth-username" name="username" autocomplete="username" spellcheck="false" required>
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" required>
+          <div id="register-fields" hidden>
+            <label for="auth-display-name">Display name (optional)</label>
+            <input id="auth-display-name" name="displayName" maxlength="24" autocomplete="nickname" spellcheck="false">
+            <label for="auth-region">Region (optional)</label>
+            <select id="auth-region" name="region">
+              <option value="">No preference</option>
+              <option value="na">NA (North America)</option>
+              <option value="eu">EU (Europe)</option>
+            </select>
+          </div>
+          <p id="auth-message" class="message" role="status"></p>
+          <button id="auth-submit" class="btn btn-primary" type="submit">Sign in</button>
+        </form>
+        <p class="switch-line">
+          <span id="auth-switch-text">New here?</span>
+          <button id="auth-switch" class="btn-link" type="button">Create an account</button>
+        </p>
+      </div>
+    </section>
+
+    <section id="screen-home" class="screen" hidden>
+      <div class="card welcome">
+        <div>
+          <p class="eyebrow">Signed in as</p>
+          <h2 id="home-user">-</h2>
+          <p id="home-server" class="muted"></p>
+        </div>
+        <button id="logout" class="btn btn-ghost" type="button">Sign out</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Build</span>
+          <strong id="stat-build">-</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Online players</span>
+          <strong id="stat-players">-</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Open lobbies</span>
+          <strong id="stat-lobbies">-</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Running matches</span>
+          <strong id="stat-matches">-</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Queue sizes</h3>
+        <ul id="queue-list" class="queue-list">
+          <li class="muted">No queue data.</li>
+        </ul>
+        <p id="status-line" class="muted status-line">Loading server status...</p>
+      </div>
+
+      <div class="card play-card">
+        <div>
+          <h3>Ready to drop in?</h3>
+          <p id="game-path-line" class="muted"></p>
+        </div>
+        <button id="play" class="btn btn-primary btn-play" type="button">Play</button>
+      </div>
+      <p id="play-message" class="message" role="status"></p>
+    </section>
+
+    <section id="screen-settings" class="screen" hidden>
+      <div class="card">
+        <h2>Settings</h2>
+        <form id="settings-form">
+          <label for="setting-server">Server address</label>
+          <input id="setting-server" name="serverUrl" placeholder="http://localhost:8500" spellcheck="false">
+          <p class="muted small">The address of your fan server. Changing it signs you out.</p>
+
+          <label for="setting-game">Fortnite 8.50 game folder</label>
+          <div class="row">
+            <input id="setting-game" name="gamePath" placeholder="C:\Fortnite 8.50" spellcheck="false">
+            <button id="browse-game" class="btn btn-ghost" type="button">Browse</button>
+          </div>
+          <p class="muted small">Choose the folder that contains FortniteGame. The launcher looks for FortniteGame\Binaries\Win64\FortniteClient-Win64-Shipping.exe inside it.</p>
+
+          <p id="settings-message" class="message" role="status"></p>
+          <div class="row">
+            <button class="btn btn-primary" type="submit">Save settings</button>
+            <button id="settings-back" class="btn btn-ghost" type="button">Back</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>About</h3>
+        <p class="muted">This is a fan-made launcher for a community Fortnite 8.50 server project. It is not made by, endorsed by, or connected to Epic Games. It contains no Epic Games code, art, or game files. You must supply your own game files.</p>
+        <p class="muted small">Config file: <span id="config-location"></span></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

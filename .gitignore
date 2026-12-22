@@ -1,0 +1,4 @@
+node_modules/
+server850/data/
+dist/
+*.log

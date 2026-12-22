@@ -1,0 +1,14 @@
+{
+  "name": "fortnite-850-fan-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fan-made desktop launcher for a community Fortnite 8.50 server. Not Epic Games.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}
