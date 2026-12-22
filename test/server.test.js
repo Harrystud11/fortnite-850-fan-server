@@ -54,7 +54,7 @@ test('serverEntryPath uses resources when packaged and server850 next to the app
   );
   assert.equal(
     serverEntryPath({ isPackaged: false, appPath: '/app', resourcesPath: '/res', serverPath: 'custom/server850' }),
-    path.join('/app', 'custom', 'server850', 'src', 'index.js'),
+    path.join(path.resolve('/app'), 'custom', 'server850', 'src', 'index.js'),
   );
   assert.equal(
     serverEntryPath({ isPackaged: false, appPath: '/app', resourcesPath: '/res', serverPath: '/tmp/entry.js' }),
